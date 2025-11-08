@@ -1,0 +1,1417 @@
+Jjzjz
+
+07/11/2025
+1. Create following tables with primary and foreign key and solve the queries given below
+Person (driver_id, name, address) Car (license, model, year)
+Accident (report_no, date_acc, location) Owns (driver_id, license)
+Participated (driver_id, model, report_no, damage_amount)
+1. Insert records into each table
+2. Create a view named Driver_Car_View to show
+Code
+Create Database and Use It
+CREATE DATABASE TransportDB; USE TransportDB;
+---
+ Create Tables (with Primary & Foreign Keys) CREATE TABLE Person (
+driver_id INT PRIMARY KEY, name VARCHAR(50),
+address VARCHAR(100)
+);
+CREATE TABLE Car (
+license VARCHAR(20) PRIMARY KEY, model VARCHAR(50),
+year INT
+);
+CREATE TABLE Accident ( report_no INT PRIMARY KEY, date_acc DATE,
+location VARCHAR(100)
+);
+CREATE TABLE Owns (
+driver_id INT,
+license VARCHAR(20),
+PRIMARY KEY (driver_id, license),
+FOREIGN KEY (driver_id) REFERENCES Person(driver_id), FOREIGN KEY (license) REFERENCES Car(license)
+);
+CREATE TABLE Participated ( driver_id INT,
+model VARCHAR(50),
+report_no INT,
+damage_amount DECIMAL(10,2),
+FOREIGN KEY (driver_id) REFERENCES Person(driver_id), FOREIGN KEY (report_no) REFERENCES Accident(report_no)
+);
+
+---
+Insert Sample Records INSERT INTO Person VALUES
+(201, 'John', 'Nashik'),
+(202, 'Seema', 'Pune'),
+(203, 'Rakesh', 'Mumbai');
+INSERT INTO Car VALUES ('MH12AA1111', 'Honda City', 2018), ('MH14BB2222', 'Maruti Swift', 2020), ('MH15CC3333', 'Hyundai Creta', 2022);
+INSERT INTO Accident VALUES (6001, '2025-02-14', 'Pune'),
+(6006, '2025-05-12', 'Nashik');
+INSERT INTO Owns VALUES (201, 'MH12AA1111'),
+(202, 'MH14BB2222'),
+(203, 'MH15CC3333');
+INSERT INTO Participated VALUES (201, 'Honda City', 6001, 15000),
+(203, 'Hyundai Creta', 6006, 30000);
+---
+ Create View: Driver_Car_View
+CREATE VIEW Driver_Car_View AS SELECT p.name, c.model
+FROM Person p
+JOIN Owns o ON p.driver_id = o.driver_id JOIN Car c ON o.license = c.license;
+---
+ Display All Records from View SELECT * FROM Driver_Car_View;
+---
+ Modify View to Add Car Year
+CREATE OR REPLACE VIEW Driver_Car_View AS SELECT p.name, c.model, c.year
+FROM Person p
+JOIN Owns o ON p.driver_id = o.driver_id JOIN Car c ON o.license = c.license;
+---
+ Create Sequence (MySQL 8+)
+CREATE SEQUENCE seq_report_no START WITH 6001 INCREMENT BY 5;
+---
+ Create Composite Index on (model, year)
+
+CREATE INDEX idx_model_year ON Car(model, year);
+---
+ View for Drivers with Damage > 20000
+CREATE VIEW High_Damage_Drivers AS SELECT p.name, pa.damage_amount FROM Person p
+JOIN Participated pa ON p.driver_id = pa.driver_id WHERE pa.damage_amount > 20000;
+---
+?? Sequence for Auto Driver IDs
+CREATE SEQUENCE seq_driver_id START WITH 204 INCREMENT BY 1;
+---
+1 Insert Record Using Sequence
+INSERT INTO Person VALUES (NEXT VALUE FOR seq_driver_id, 'Anita', 'Aurangabad');
+---
+1 Create Index on name (for faster search) CREATE INDEX idx_name ON Person(name);
+---
+1 Drop Index
+DROP INDEX idx_name ON Person;
+---
+1View for 2025 Accidents CREATE VIEW Recent_Accidents AS
+SELECT * FROM Accident WHERE YEAR(date_acc) = 2025;
+---
+1 Drop the View
+DROP VIEW Recent_Accidents;
+---
+1 Create Synonym (MySQL = Alias using VIEW)
+> MySQL doesn't support true synonyms (like Oracle). Instead, use a VIEW alias:
+
+CREATE OR REPLACE VIEW acc_info AS SELECT * FROM Accident;
+---
+1 Insert New Record Using Synonym
+
+INSERT INTO acc_info VALUES (NEXT VALUE FOR seq_report_no, '2025-11-07', 'Nagpur');
+---
+1 Unique Index on Car License
+CREATE UNIQUE INDEX idx_license_unique ON Car(license);
+---
+1 View: Drivers Owning Cars After 2019
+CREATE VIEW New_Cars_Owners AS SELECT p.name, c.model, c.year FROM Person p
+JOIN Owns o ON p.driver_id = o.driver_id JOIN Car c ON o.license = c.license WHERE c.year > 2019;
+---
+2 Create Synonym for Owns Table
+CREATE OR REPLACE VIEW owns_info AS SELECT * FROM Owns;
+---
+2List Driver-Car Pairs Using Synonym SELECT * FROM owns_info;
+---
+2 Index to Improve Query on Damage Amount
+CREATE INDEX idx_damage_amount ON Participated(damage_amount);
+***†***"""""""*"**"******""***""****"***************
+2. Unnamed PL/SQL code block: Use of Control structure and Exception handling is mandatory. Write a PL/SQL block of code for the following requirements:-Consider table Stud(Roll, Att,Status) Write a PL/SQL block for following requirement and handle the exceptions. Roll no. of student will be entered by user. Attendance of roll no. entered by user will be checked in Stud table. If attendance is less than 75% then display the message "Term not granted" and set the status in stud table as "D". Otherwise display message "Term granted" and set the status in stud table as "ND"
+Code
+Step  - Create Database & Table
+CREATE DATABASE College;
+USE College;
+CREATE TABLE Stud ( Roll INT PRIMARY KEY, Att DECIMAL(5,2),
+Status VARCHAR(5)
+);
+INSERT INTO Stud VALUES (1, 80, NULL), (2, 70, NULL), (3, 90, NULL);
+---
+
+Step  - Create Procedure
+DELIMITER $$
+CREATE PROCEDURE CheckAttendance(IN p_roll INT) BEGIN
+DECLARE v_att DECIMAL(5,2);
+DECLARE not_found CONDITION FOR SQLSTATE '02000';
+-- Try to select the attendance
+SELECT Att INTO v_att FROM Stud WHERE Roll = p_roll;
+-- Check condition IF v_att < 75 THEN
+UPDATE Stud SET Status = 'D' WHERE Roll = p_roll; SELECT 'Term not granted' AS Message;
+ELSE
+UPDATE Stud SET Status = 'ND' WHERE Roll = p_roll; SELECT 'Term granted' AS Message;
+END IF;
+END$$ DELIMITER ;
+---
+Step - Run Procedure CALL CheckAttendance(2);
+*************************************************
+3. Create Customer and Account table and add rows shown below
+1) Show the cname, Acc_Type, amount information of customer who is having an saving account.
+2. Display the data using Natural, left and right join.
+3. Display the information of customers living in the same city as of 'pooja'.
+Code
+3 -qns mysql
+--  ================================================================
+-- Drop existing tables (for safe re-run)
+-- ================================================================ DROP TABLE IF EXISTS Account;
+DROP TABLE IF EXISTS Customer;
+--  ================================================================
+-- Create Customer table
+--  ================================================================
+CREATE TABLE Customer ( C_Id INT PRIMARY KEY, Cname VARCHAR(50), City VARCHAR(50)
+);
+--  ================================================================
+-- Create Account table
+--  ================================================================
+CREATE TABLE Account ( C_Id INT,
+Acc_Type VARCHAR(20),
+
+FOREIGN KEY (C_Id) REFERENCES Customer(C_Id)
+);
+
+--  ================================================================
+-- Insert data into Customer table
+--  ================================================================
+INSERT INTO Customer VALUES
+(1, 'John', 'Nashik'),
+(2, 'Seema', 'Aurangabad'),
+(3, 'Amita', 'Nagar'),
+(4, 'Rakesh', 'Pune'),
+(5, 'Samata', 'Nashik'),
+(6, 'Ankita', 'Chandwad'),
+(7, 'Bhavika', 'Pune'),
+(8, 'Deepa', 'Mumbai'),
+(9, 'Nitin', 'Nagpur'),
+(10, 'Pooja', 'Pune');
+--  ================================================================
+-- Insert data into Account table
+--  ================================================================
+INSERT INTO Account VALUES
+(1, 'Current', 5000),
+(2, 'Saving', 20000),
+(3, 'Saving', 70000),
+(4, 'Saving', 50000),
+(6, 'Current', 35000),
+(7, 'Loan', 30000),
+(8, 'Saving', 50000),
+(9, 'Saving', 90000),
+(10, 'Loan', 8000),
+(11, 'Current', 45000);
+--  ================================================================
+--  Show cname, Acc_Type, amount for customers having Saving account
+--  ================================================================
+SELECT c.Cname, a.Acc_Type, a.Amount FROM Customer c
+JOIN Account a ON c.C_Id = a.C_Id WHERE a.Acc_Type = 'Saving';
+--  ================================================================
+--  Display data using NATURAL JOIN, LEFT JOIN, RIGHT JOIN
+--  ================================================================
+-- Natural Join (matches by C_Id automatically) SELECT * FROM Customer NATURAL JOIN Account;
+-- Left Join (all customers, even those without account) SELECT c.C_Id, c.Cname, c.City, a.Acc_Type, a.Amount FROM Customer c
+LEFT JOIN Account a ON c.C_Id = a.C_Id;
+-- Right Join (all accounts, even if no matching customer) SELECT c.C_Id, c.Cname, c.City, a.Acc_Type, a.Amount FROM Customer c
+RIGHT JOIN Account a ON c.C_Id = a.C_Id;
+--  ================================================================
+--  Display info of customers living in same city as 'Pooja'
+
+--  ================================================================
+SELECT *
+FROM Customer WHERE City = (
+SELECT City FROM Customer WHERE Cname = 'Pooja'
+);
+--  ================================================================
+--  Display info of accounts having less than average amount
+-- ================================================================ SELECT *
+FROM Account
+WHERE Amount < (SELECT AVG(Amount) FROM Account);
+--  ================================================================
+--  Display the C_Id having maximum amount in account
+--  ================================================================
+SELECT C_Id, Amount FROM Account
+WHERE Amount = (SELECT MAX(Amount) FROM Account);
+--  ================================================================
+--  Display amount and acc_type of customers whose amount
+--	is the MINIMUM amount of that Acc_Type
+--  ================================================================
+SELECT a.C_Id, a.Acc_Type, a.Amount FROM Account a
+WHERE a.Amount = ( SELECT MIN(b.Amount) FROM Account b
+WHERE b.Acc_Type = a.Acc_Type
+);
+--  ================================================================
+--  Display amount of those accounts whose amount is higher than
+--	amount of ANY saving account
+-- ================================================================ SELECT *
+FROM Account
+WHERE Amount > ANY (
+SELECT Amount FROM Account WHERE Acc_Type = 'Saving'
+);
+*************************************************
+4.4.Unnamed PL/SQL code block: Use of Control structure and Exception handling is mandatory.
+Write a PL/SQL block of code for the following requirements:- Schema:
+1. Borrower(Rollin, Name, DateofIssue, NameofBook, Status)
+Code
+Create Database and Use It
+CREATE DATABASE LibraryDB;
+USE LibraryDB;
+---
+?? Step 3 - Create Tables
+
+CREATE TABLE Borrower (
+Rollno INT PRIMARY KEY, Name VARCHAR(50),
+DateofIssue DATE, NameofBook VARCHAR(50), Status CHAR(1)
+);
+CREATE TABLE Fine (
+Roll_no INT, FineDate DATE,
+Amt DECIMAL(10,2)
+);
+---
+?? Step 4 - Insert Sample Data
+INSERT INTO Borrower VALUES (1, 'Aryan', '2025-10-10', 'DBMS', 'I'),
+(2, 'Riya', '2025-09-25', 'Networking', 'I'),
+(3, 'Sam', '2025-11-01', 'Java', 'I');
+---
+?? Step 5 - Create the Stored Procedure DELIMITER $$
+CREATE PROCEDURE CheckFine(IN p_roll INT, IN p_book VARCHAR(50)) BEGIN
+DECLARE v_issue DATE;
+DECLARE v_days INT;
+DECLARE v_?ne DECIMAL(10,2) DEFAULT 0; DECLARE v_found INT DEFAULT 0;
+-- Check if record exists
+SELECT COUNT(*) INTO v_found FROM Borrower
+WHERE Rollno = p_roll AND NameofBook = p_book;
+IF v_found = 0 THEN
+  SELECT 'Error: No record found for this roll number and book.' AS Message; ELSE
+-- Get issue date
+SELECT DateofIssue INTO v_issue FROM Borrower
+WHERE Rollno = p_roll AND NameofBook = p_book;
+-- Calculate number of days between issue date and today SET v_days = DATEDIFF(CURDATE(), v_issue);
+-- Fine calculation logic
+IF v_days BETWEEN 15 AND 30 THEN
+  SET v_?ne = v_days * 5; ELSEIF v_days > 30 THEN
+  SET v_?ne = v_days * 50; ELSE
+  SET v_?ne = 0; END IF;
+
+-- Update status
+UPDATE Borrower SET Status = 'R'
+WHERE Rollno = p_roll AND NameofBook = p_book;
+-- If ?ne > 0, insert record into Fine table IF v_?ne > 0 THEN
+  INSERT INTO Fine VALUES (p_roll, CURDATE(), v_?ne); END IF;
+-- Display result
+IF v_?ne > 0 THEN
+  SELECT CONCAT('Book Returned. Fine = Rs ', v_?ne) AS Message; ELSE
+  SELECT 'Book Returned. No Fine.' AS Message; END IF;
+END IF;
+END$$ DELIMITER ;
+---
+?? Step 6 - Run and Test Procedure Example 1: Roll no. 1 (issued on 10 Oct 2025) CALL CheckFine(1, 'DBMS');
+*************************************************
+5. Create following tables with primary and foreign key and solve the queries given below
+student(S_ID,name,dept_name,tot_cred) instructor(T_ID,name,dept_name,salary) course(course_id,title,dept_name,credits)
+Code
+5 th qns- mysql
+DROP TABLE IF EXISTS takes; DROP TABLE IF EXISTS course;
+DROP TABLE IF EXISTS instructor; DROP TABLE IF EXISTS student;
+CREATE TABLE student ( S_ID INT PRIMARY KEY, name VARCHAR(50),
+dept_name VARCHAR(50), tot_cred INT
+);
+CREATE TABLE instructor ( T_ID INT PRIMARY KEY, name VARCHAR(50),
+dept_name VARCHAR(50), salary DECIMAL(10,2)
+);
+CREATE TABLE course ( course_id INT PRIMARY KEY, title VARCHAR(50),
+
+dept_name VARCHAR(50),
+credits INT
+);
+
+CREATE TABLE takes ( S_ID INT,
+course_id INT,
+PRIMARY KEY (S_ID, course_id),
+FOREIGN KEY (S_ID) REFERENCES student(S_ID),
+FOREIGN KEY (course_id) REFERENCES course(course_id)
+);
+INSERT INTO student VALUES (1, 'Aman', 'Computer', 120),
+(2, 'Kamal', 'Mechanical', 110),
+(3, 'Raman', 'Computer', 100),
+(4, 'Amol', 'Civil', 90),
+(5, 'Amit', 'Computer', 105),
+(6, 'Sameer', 'Computer', 125);
+INSERT INTO instructor VALUES (1, 'Sanjay', 'Computer', 40000),
+(2, 'Pooja', 'Computer', 45000),
+(3, 'Vivek', 'Mechanical', 50000),
+(4, 'Rekha', 'Civil', 43000),
+(5, 'Raj', 'Electrical', 39000);
+INSERT INTO course VALUES (101, 'DBMS', 'Computer', 4),
+(102, 'Thermodynamics', 'Mechanical', 3),
+(103, 'Data Structures', 'Computer', 4),
+(104, 'Mechanics', 'Civil', 3),
+(105, 'Networks', 'Computer', 4);
+INSERT INTO takes VALUES (1, 101),
+(3, 101),
+(5, 103),
+(6, 105),
+(2, 102),
+(4, 104);
+-- i. Average salary of departments where avg salary > 42000 SELECT dept_name, AVG(salary) AS avg_salary
+FROM instructor GROUP BY dept_name
+HAVING AVG(salary) > 42000;
+-- ii. Increase salary of computer dept by 10% UPDATE instructor
+SET salary = salary * 1.10 WHERE dept_name = 'Computer';
+-- iii. Names of instructors whose names are neither Amol nor Amit SELECT name
+FROM instructor
+WHERE name NOT IN ('Amol', 'Amit');
+-- iv. Names of students containing 'am' SELECT name
+
+FROM student
+WHERE name LIKE '%am%';
+-- v. Names of students from computer dept that take 'DBMS' SELECT s.name
+FROM student s
+JOIN takes t ON s.S_ID = t.S_ID
+JOIN course c ON t.course_id = c.course_id
+WHERE s.dept_name = 'Computer' AND c.title = 'DBMS';
+*************************************************
+6. Cursors: (Implicit and Explicit Cursor). Write a PL/SQL block of code using parameterized Cursor, that will merge the data available in the newly created table N_RollCall with the data available in the table O_RollCall. If the data in the ?rst table already exist in the second table then that data should be skipped.
+Code
+6 qns-mysql
+DROP TABLE IF EXISTS N_RollCall; DROP TABLE IF EXISTS O_RollCall;
+CREATE TABLE O_RollCall ( roll_no INT PRIMARY KEY, name VARCHAR(50),
+dept_name VARCHAR(50)
+);
+CREATE TABLE N_RollCall ( roll_no INT PRIMARY KEY, name VARCHAR(50),
+dept_name VARCHAR(50)
+);
+INSERT INTO O_RollCall VALUES
+(1, 'Amit', 'Computer'),
+(2, 'Kiran', 'Mechanical'),
+(3, 'Ravi', 'Civil');
+INSERT INTO N_RollCall VALUES
+(2, 'Kiran', 'Mechanical'),
+(3, 'Ravi', 'Civil'),
+(4, 'Anil', 'Computer'),
+(5, 'Sunil', 'Electrical'); DELIMITER $$
+CREATE PROCEDURE merge_rollcall() BEGIN
+DECLARE done INT DEFAULT 0;
+DECLARE v_roll INT;
+DECLARE v_name VARCHAR(50); DECLARE v_dept VARCHAR(50);
+DECLARE cur CURSOR FOR SELECT roll_no, name, dept_name FROM N_RollCall; DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+OPEN cur; read_loop: LOOP
+FETCH cur INTO v_roll, v_name, v_dept;
+
+LEAVE read_loop;
+END IF;
+IF NOT EXISTS (SELECT 1 FROM O_RollCall WHERE roll_no = v_roll) THEN INSERT INTO O_RollCall VALUES (v_roll, v_name, v_dept);
+  END IF;
+END LOOP;
+  CLOSE cur;
+END $$
+DELIMITER ;
+-- Run the procedure CALL merge_rollcall();
+-- Check result
+SELECT * FROM O_RollCall;
+*************************************************
+7. Write a Stored Procedure namely proc_Grade for the categorization of student. If marks scored by students in examination is <=1500 and marks>=990 then student will be placed in distinction category if marks scored are between 989 and900 category is ?rst class, if marks 899 and 825 category is Higher Second Class Write a PL/SQL block for using procedure created with above requirement.
+Stud_Marks(name, total_marks) Result(Roll,Name, Class).
+Code
+7th qns mysql
+DROP TABLE IF EXISTS Stud_Marks; DROP TABLE IF EXISTS Result;
+CREATE TABLE Stud_Marks ( roll_no INT PRIMARY KEY, name VARCHAR(50),
+total_marks INT
+);
+CREATE TABLE Result (
+roll_no INT PRIMARY KEY, name VARCHAR(50),
+class VARCHAR(30)
+);
+INSERT INTO Stud_Marks VALUES (1, 'Amit', 1450),
+(2, 'Kiran', 980),
+(3, 'Ravi', 860),
+(4, 'Sneha', 820),
+(5, 'Meena', 760); DELIMITER $$
+CREATE PROCEDURE proc_Grade() BEGIN
+DECLARE done INT DEFAULT 0;
+DECLARE v_roll INT;
+DECLARE v_name VARCHAR(50);
+DECLARE v_marks INT; DECLARE v_class VARCHAR(30);
+
+DECLARE cur CURSOR FOR SELECT roll_no, name, total_marks FROM Stud_Marks;
+DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+OPEN cur; read_loop: LOOP
+FETCH cur INTO v_roll, v_name, v_marks; IF done THEN
+  LEAVE read_loop;
+END IF;
+IF v_marks BETWEEN 990 AND 1500 THEN
+SET v_class = 'Distinction';
+ELSEIF v_marks BETWEEN 900 AND 989 THEN
+SET v_class = 'First Class';
+ELSEIF v_marks BETWEEN 825 AND 899 THEN
+  SET v_class = 'Higher Second Class'; ELSE
+  SET v_class = 'Fail';
+END IF;
+  INSERT INTO Result VALUES (v_roll, v_name, v_class); END LOOP;
+  CLOSE cur;
+END $$
+DELIMITER ;
+-- Run the procedure CALL proc_Grade();
+-- View result
+SELECT * FROM Result;
+*************************************************
+8. 8.Write a PL/SQL code block to calculate the area of a circle for a value of radius varying from 5 to 9. Store the radius and the corresponding values of calculated area in an empty table named areas, consisting of two columns, radius and area.
+Code 8th qns
+-- Drop old table if exists DROP TABLE IF EXISTS areas;
+-- Create the 'areas' table CREATE TABLE areas (
+radius INT,
+area DECIMAL(10,2)
+);
+-- Create a stored procedure to calculate and insert areas DELIMITER $$
+CREATE PROCEDURE calc_area() BEGIN
+DECLARE r INT DEFAULT 5; DECLARE a DECIMAL(10,2);
+WHILE r <= 9 DO
+SET a = 3.1416 * r * r;
+INSERT INTO areas VALUES (r, a);
+
+END WHILE;
+END $$ DELIMITER ;
+-- Execute the procedure CALL calc_area();
+-- View the result SELECT * FROM areas;
+*************************************************
+9. Write a database trigger on Library table. The System should keep track of the records that are being updated or deleted. The old value of updated or deleted records should be added in Library_ Audit table. Frame the problem statement for writing Database Triggers of all types, in-line with above statement. The problem statement should clearly state the requirements.
+Cod 9 qns
+--  ============================================================
+-- Clean start (drop tables if already exist)
+--  ============================================================
+DROP TABLE IF EXISTS Library_Audit; DROP TABLE IF EXISTS Library;
+--  ============================================================
+-- Create main Library table
+--  ============================================================
+CREATE TABLE Library ( Book_ID INT PRIMARY KEY,
+Book_Name VARCHAR(100), Author VARCHAR(100), Price DECIMAL(10,2)
+);
+-- Insert some sample data INSERT INTO Library VALUES
+(1, 'Database Systems', 'Korth', 550.00),
+(2, 'Operating Systems', 'Galvin', 650.00),
+(3, 'Computer Networks', 'Tanenbaum', 700.00);
+--  ============================================================
+-- Create Library_Audit table to store old values
+--  ============================================================
+CREATE TABLE Library_Audit (
+Audit_ID INT AUTO_INCREMENT PRIMARY KEY,
+Action_Type VARCHAR(10), Book_ID INT,
+Book_Name VARCHAR(100), Author VARCHAR(100), Price DECIMAL(10,2),
+Action_Date DATETIME
+);
+--  ============================================================
+-- Trigger 1: AFTER UPDATE on Library
+-- ============================================================ DELIMITER $$
+
+CREATE TRIGGER trg_Library_Update
+AFTER UPDATE ON Library FOR EACH ROW
+BEGIN
+INSERT INTO Library_Audit
+  (Action_Type, Book_ID, Book_Name, Author, Price, Action_Date) VALUES
+    ('UPDATE', OLD.Book_ID, OLD.Book_Name, OLD.Author, OLD.Price, NOW()); END $$
+--  ============================================================
+-- Trigger 2: AFTER DELETE on Library
+--  ============================================================
+CREATE TRIGGER trg_Library_Delete AFTER DELETE ON Library
+FOR EACH ROW BEGIN
+INSERT INTO Library_Audit
+  (Action_Type, Book_ID, Book_Name, Author, Price, Action_Date) VALUES
+    ('DELETE', OLD.Book_ID, OLD.Book_Name, OLD.Author, OLD.Price, NOW()); END $$
+DELIMITER ;
+--  ============================================================
+-- TEST THE TRIGGERS
+--  ============================================================
+-- Update a record UPDATE Library SET Price = 600.00
+WHERE Book_ID = 1;
+-- Delete a record DELETE FROM Library WHERE Book_ID = 2;
+-- View the audit log
+SELECT * FROM Library_Audit;
+-- View remaining records in Library SELECT * FROM Library;
+*************************************************
+10. . create Collection "orderinfo" which contains the documents given as below(Perform on Mongo Terminal)
+{
+cust_id:123 cust_name:"abc", status:"A", price:250
+}
+Code 10 qns-
+// ======================================================
+//  Switch to or create a database
+// ======================================================
+use shopdb;
+
+// ======================================================
+//  Create the 'orderinfo' collection and insert documents
+// ======================================================
+db.orderinfo.insertMany([
+{ cust_id: 123, cust_name: "abc", status: "A", price: 250 },
+{ cust_id: 124, cust_name: "xyz", status: "A", price: 500 },
+{ cust_id: 125, cust_name: "pqr", status: "B", price: 1200 },
+{ cust_id: 126, cust_name: "lmn", status: "A", price: 750 },
+{ cust_id: 127, cust_name: "def", status: "C", price: 80 }
+]);
+// ======================================================
+//  Find the average price for each customer having status 'A'
+// ======================================================
+db.orderinfo.aggregate([
+{ $match: { status: "A" } },
+{
+$group: {
+_id: "$cust_id",
+avgPrice: { $avg: "$price" }, cust_name: { $?rst: "$cust_name" }
+}
+}
+]);
+
+// ======================================================
+//  Display customers whose price lies between 100 and 1000
+// ======================================================
+db.orderinfo.?nd(
+{ price: { $gte: 100, $lte: 1000 } },
+{ _id: 0 } // Exclude _id ?eld
+);
+// ======================================================
+//  Display all customers' info without '_id'
+// ======================================================
+db.orderinfo.?nd({}, { _id: 0 });
+// ======================================================
+//  Create a simple index on 'cust_id' ?eld
+// ======================================================
+db.orderinfo.createIndex({ cust_id: 1 });
+// View created indexes db.orderinfo.getIndexes();
+// ======================================================
+//  Re-run queries to use the index
+// ======================================================
+db.orderinfo.?nd({ status: "A" }).explain("executionStats");
+*************************************************
+11. Create Collection "movies" which contains the documents given as below(Perform on Mongo Terminal)
+{
+name: "Movie1", type: "action", budget:1000000 producer:{
+
+name: "producer1",
+address:"PUNE"
+Code 11 qns
+// =====================================================
+//  Switch to or create a database
+// =====================================================
+use moviedb;
+// =====================================================
+//  Create collection 'movies' and insert sample documents
+// =====================================================
+db.movies.insertMany([
+{
+name: "Movie1", type: "action", budget: 1000000, producer: {
+name: "producer1", address: "PUNE"
+}
+},
+{
+name: "Movie2", type: "drama", budget: 80000, producer: {
+name: "producer2", address: "MUMBAI"
+}
+},
+{
+name: "Movie3", type: "action", budget: 250000, producer: {
+name: "producer1", address: "PUNE"
+}
+}
+]);
+
+// =====================================================
+//  i. Find the name of movies having budget > 100000
+// =====================================================
+db.movies.?nd(
+{ budget: { $gt: 100000 } },
+{ _id: 0, name: 1, budget: 1 }
+);
+// =====================================================
+//  ii. Find the name of producers who live in PUNE
+// =====================================================
+db.movies.?nd(
+{ "producer.address": "PUNE" },
+{ _id: 0, "producer.name": 1, "producer.address": 1 }
+);
+
+// =====================================================
+//  iii. Update all movies where type = "action" to "horror"
+// =====================================================
+db.movies.updateMany(
+{ type: "action" },
+{ $set: { type: "horror" } }
+);
+// Verify update
+db.movies.?nd({}, { _id: 0, name: 1, type: 1 });
+// =====================================================
+//  iv. Find all documents produced by "producer1" with address
+// =====================================================
+db.movies.?nd(
+{ "producer.name": "producer1" },
+{ _id: 0, name: 1, "producer.name": 1, "producer.address": 1 }
+);
+*************************************************
+12. Consider following structure for Mongodb collection and write a query for following requirements in Mongodb
+Teachers (Tname,dno,Experience,Salary,Date_of_Joining) Department (Dno,Dname) Students(Sname,Roll_No,Class)
+1. Write a query to create above collection insert some sample documents.
+2. Find the information about all teachers of Dno=2 and having salary great
+Code 12 qns
+// =====================================================
+//  Switch to or create the database
+// =====================================================
+use collegeDB;
+// =====================================================
+//  Create the collections and insert sample documents
+// =====================================================
+// ----- Teachers Collection ----- db.Teachers.insertMany([
+{ Tname: "Amit", Dno: 1, Experience: 5, Salary: 12000, Date_of_Joining: new Date("2019-06-10") },
+{ Tname: "Sneha", Dno: 2, Experience: 8, Salary: 15000, Date_of_Joining: new Date("2017-03-20") },
+{ Tname: "Ravi", Dno: 2, Experience: 3, Salary: 9500, Date_of_Joining: new Date("2021-07-01") },
+{ Tname: "Pooja", Dno: 3, Experience: 6, Salary: 18000, Date_of_Joining: new Date("2018-11-12") }
+]);
+// ----- Department Collection ----- db.Department.insertMany
+*************************************************
+13. Perform aggregation and Indexing using mongodb on below database
+1. Create a database department
+2. Create a collection as teacher with ?elds as name , department ,experience and salary
+3. Display the department wise average salary.
+4. Display the no. Of employees working in each department.
+5. Display the department wise minimum salary.
+
+Code
+13 qns
+// =====================================================
+//  Create / Switch to the 'department' database
+// =====================================================
+use department;
+// =====================================================
+//  Create 'teacher' collection and insert sample documents
+// =====================================================
+db.teacher.insertMany([
+{ name: "Amit", department: "Computer", experience: 5, salary: 50000 },
+{ name: "Sneha", department: "Computer", experience: 7, salary: 65000 },
+{ name: "Ravi", department: "Mechanical", experience: 6, salary: 55000 },
+{ name: "Pooja", department: "Civil", experience: 4, salary: 40000 },
+{ name: "Anita", department: "Mechanical", experience: 8, salary: 70000 },
+{ name: "Raj", department: "Civil", experience: 3, salary: 35000 },
+{ name: "Kiran", department: "Computer", experience: 2, salary: 45000 }
+]);
+// =====================================================
+//  Display department-wise average salary
+// =====================================================
+db.teacher.aggregate([
+{
+$group: {
+_id: "$department", avg_salary: { $avg: "$salary" }
+}
+},
+{ $sort: { _id: 1 } }
+]);
+// =====================================================
+//  Display number of employees in each department
+// =====================================================
+db.teacher.aggregate([
+{
+$group: {
+_id: "$department", total_employees: { $sum: 1 }
+}
+},
+{ $sort: { _id: 1 } }
+]);
+// =====================================================
+//  Display department-wise minimum salary
+// =====================================================
+db.teacher.aggregate([
+{
+$group: {
+_id: "$department", min_salary: { $min: "$salary" }
+}
+},
+{ $sort: { _id: 1 } }
+]);
+
+// =====================================================
+//  Apply index and drop index
+// =====================================================
+// ? Create an index on 'department' ?eld db.teacher.createIndex({ department: 1 });
+// View all current indexes db.teacher.getIndexes();
+// ? Drop the created index (by name) db.teacher.dropIndex("department_1");
+// View indexes after dropping db.teacher.getIndexes();
+*************************************************
+14. Collection "city " which contains the documents given as below(Perform on Mongo Terminal)
+{
+city:"pune",
+type:"urban",
+state:"MH", population:"5600000"
+}
+-using mapreduce, ?nd statewise population.
+Code 14 qns
+// =====================================================
+//  Switch to or create the database
+// =====================================================
+use censusDB;
+// =====================================================
+//  Create 'city' collection and insert sample documents
+// =====================================================
+db.city.insertMany([
+{ city: "pune", type: "urban", state: "MH", population: 5600000 },
+{ city: "nagpur", type: "urban", state: "MH", population: 2400000 },
+{ city: "nashik", type: "urban", state: "MH", population: 1800000 },
+{ city: "thane", type: "urban", state: "MH", population: 1100000 },
+{ city: "nagar", type: "rural", state: "MH", population: 750000 },
+{ city: "ahmedabad", type: "urban", state: "GJ", population: 6500000 },
+{ city: "surat", type: "urban", state: "GJ", population: 4500000 },
+{ city: "rajkot", type: "rural", state: "GJ", population: 900000 },
+{ city: "indore", type: "urban", state: "MP", population: 3000000 },
+{ city: "ujjain", type: "rural", state: "MP", population: 1500000 }
+]);
+// =====================================================
+//  MAPREDUCE - State-wise population
+// =====================================================
+// Map function: emit state and population var mapState = function() { emit(this.state, this.population);
+};
+// Reduce function: sum up populations
+var reducePopulation = function(key, values) {
+
+return Array.sum(values);
+};
+// Run MapReduce db.city.mapReduce( mapState, reducePopulation,
+{ out: "statewise_population" }
+);
+// View results
+print("---- STATE-WISE POPULATION	");
+db.statewise_population.?nd().forEach(printjson);
+// =====================================================
+//  MAPREDUCE - City-wise population
+// =====================================================
+// Map function: emit city and population var mapCity = function() {
+emit(this.city, this.population);
+};
+// Run MapReduce db.city.mapReduce( mapCity, reducePopulation,
+{ out: "citywise_population" }
+);
+// View results
+print("---- CITY-WISE POPULATION	");
+db.citywise_population.?nd().forEach(printjson);
+// =====================================================
+//  MAPREDUCE - Type-wise population
+// =====================================================
+// Map function: emit type and population var mapType = function() {
+emit(this.type, this.population);
+};
+// Run MapReduce db.city.mapReduce( mapType, reducePopulation,
+{ out: "typewise_population" }
+);
+// View results
+print("---- TYPE-WISE POPULATION	");
+db.typewise_population.?nd().forEach(printjson);
+*************************************************
+15. Collection creation Student and insert following data in that: Rollno:1,name:'Navin',subject:'DMSA',marks:78 Rollno:2,name:'anusha',subject:'OSD',marks:75 Rollno:3,name:'ravi',subject:'TOC',marks:69 Rollno:4,name:'veena',subject:'TOC',marks:70
+
+Rollno:5,name:'Pravini',subject:'OSD',marks:80
+Rollno:6,name: 'Reena',subject: 'DMSA',marks:50
+Code 15 qns
+// ======================================================
+//  Use or create the database
+// ======================================================
+use collegeDB;
+// ======================================================
+//  Create 'Student' collection and insert data
+// ======================================================
+db.Student.insertMany([
+{ Rollno: 1, name: "Navin", subject: "DMSA", marks: 78 },
+{ Rollno: 2, name: "Anusha", subject: "OSD", marks: 75 },
+{ Rollno: 3, name: "Ravi", subject: "TOC", marks: 69 },
+{ Rollno: 4, name: "Veena", subject: "TOC", marks: 70 },
+{ Rollno: 5, name: "Pravini", subject: "OSD", marks: 80 },
+{ Rollno: 6, name: "Reena", subject: "DMSA", marks: 50 },
+{ Rollno: 7, name: "Geeta", subject: "CN", marks: 90 },
+{ Rollno: 8, name: "Akash", subject: "CN", marks: 85 }
+]);
+// ======================================================
+//  Max marks of each subject
+// ====================================================== print("---- MAX MARKS OF EACH SUBJECT ----");
+db.Student.aggregate([
+{ $group: { _id: "$subject", MaxMarks: { $max: "$marks" } } }
+]).forEach(printjson);
+// ======================================================
+//  Min marks of each subject
+// ====================================================== print("---- MIN MARKS OF EACH SUBJECT ----");
+db.Student.aggregate([
+{ $group: { _id: "$subject", MinMarks: { $min: "$marks" } } }
+]).forEach(printjson);
+// ======================================================
+//  Sum of marks of each subject
+// ====================================================== print("---- SUM OF MARKS OF EACH SUBJECT ----");
+db.Student.aggregate([
+{ $group: { _id: "$subject", TotalMarks: { $sum: "$marks" } } }
+]).forEach(printjson);
+// ======================================================
+//  Average marks of each subject
+// ====================================================== print("---- AVERAGE MARKS OF EACH SUBJECT ----");
+db.Student.aggregate([
+{ $group: { _id: "$subject", AvgMarks: { $avg: "$marks" } } }
+]).forEach(printjson);
+// ======================================================
+//  First record of each subject (based on Rollno)
+// ====================================================== print("---- FIRST RECORD OF EACH SUBJECT ----");
+
+db.Student.aggregate([
+{ $sort: { subject: 1, Rollno: 1 } },
+{ $group: { _id: "$subject", FirstRecord: { $?rst: "$$ROOT" } } }
+]).forEach(printjson);
+// ======================================================
+//  Last record of each subject (based on Rollno)
+// ====================================================== print("---- LAST RECORD OF EACH SUBJECT ----");
+db.Student.aggregate([
+{ $sort: { subject: 1, Rollno: 1 } },
+{ $group: { _id: "$subject", LastRecord: { $last: "$$ROOT" } } }
+]).forEach(printjson);
+// ======================================================
+//  Count number of records per subject
+// ====================================================== print("---- COUNT OF RECORDS PER SUBJECT ----");
+db.Student.aggregate([
+{ $group: { _id: "$subject", Count: { $sum: 1 } } }
+]).forEach(printjson);
+*************************************************
+16. Create database employee and create collection computer De?ne a map function to emit the "total" key and the "Salary" value for each document. De?ne a reduce function to sum the salaries associated with the "total" key. Execute the map-reduce operation on the "Computer" collection, specifying an output collection where the
+Code 16 qns
+// =======================================================
+//  Create / Switch to database
+// =======================================================
+use employee;
+// =======================================================
+//  Create 'Computer' collection and insert sample documents
+// =======================================================
+db.Computer.insertMany([
+{ Emp_id: 101, Emp_name: "Amit", Dept: "Computer", Salary: 50000 },
+{ Emp_id: 102, Emp_name: "Sneha", Dept: "Computer", Salary: 65000 },
+{ Emp_id: 103, Emp_name: "Ravi", Dept: "Computer", Salary: 40000 },
+{ Emp_id: 104, Emp_name: "Pooja", Dept: "Computer", Salary: 55000 },
+{ Emp_id: 105, Emp_name: "Kiran", Dept: "Computer", Salary: 70000 }
+]);
+// =======================================================
+//  De?ne the Map function
+//	Emit key = "total" and value = Salary
+// =======================================================
+var mapSalary = function() { emit("total", this.Salary);
+};
+// =======================================================
+//  De?ne the Reduce function
+//	Sum up all Salary values for the "total" key
+// =======================================================
+var reduceSalary = function(key, values) { return Array.sum(values);
+};
+
+// =======================================================
+//  Execute MapReduce and store results in 'TotalSalary' collection
+// =======================================================
+db.Computer.mapReduce( mapSalary,	// Map function
+reduceSalary,	// Reduce function
+{ out: "TotalSalary" } // Output collection
+);
+// =======================================================
+//  Display the result of MapReduce
+// ======================================================= print("---- TOTAL SALARY OF ALL EMPLOYEES ----");
+db.TotalSalary.?nd().forEach(printjson);
+*************************************************
+17. 17.Collection "orderinfo" which contains the documents given as below(Perform on Mongo Terminal)
+{
+cust_id:123 cust_name:"abc", status:"A", price:250
+}
+i. Display the name of the customer having the price between 250 and 450
+Code 17 qns
+// ==========================================================
+//  Create / Switch to Database
+// ==========================================================
+use shopDB;
+// ==========================================================
+//  Create 'orderinfo' collection and insert sample data
+// ==========================================================
+db.orderinfo.insertMany([
+{ cust_id: 123, cust_name: "abc", status: "A", price: 250 },
+{ cust_id: 124, cust_name: "pooja", status: "B", price: 400 },
+{ cust_id: 125, cust_name: "ravi", status: "A", price: 350 },
+{ cust_id: 126, cust_name: "kiran", status: "C", price: 500 }
+]);
+// ==========================================================
+// i. Display customers having price between 250 and 450
+// ==========================================================
+print("---- Customers with price between 250 and 450	");
+db.orderinfo.?nd(
+{ price: { $gte: 250, $lte: 450 } },
+{ cust_name: 1, price: 1, _id: 0 }
+).forEach(printjson);
+// ==========================================================
+// ii. Increment price by 10 for cust_id:123
+//	Decrement price by 5 for cust_id:124
+// ==========================================================
+db.orderinfo.updateOne(
+{ cust_id: 123 },
+{ $inc: { price: 10 } }
+);
+
+db.orderinfo.updateOne(
+{ cust_id: 124 },
+{ $inc: { price: -5 } }
+);
+// View updated records print("---- Updated prices	");
+db.orderinfo.?nd({}, { cust_id: 1, cust_name: 1, price: 1, _id: 0 }).forEach(printjson);
+// ==========================================================
+// iii. Remove any one ?eld (for example, remove 'status')
+// ==========================================================
+db.orderinfo.updateMany(
+{},
+{ $unset: { status: "" } }
+);
+// Verify that the 'status' ?eld is removed print("---- After removing 'status' ?eld	");
+db.orderinfo.?nd().forEach(printjson);
+// ==========================================================
+// iv. Find customers whose status is 'A' OR price is 250 (or both)
+//	Note: Since we removed 'status', reinsert for demo
+// ==========================================================
+// (Re-insert one doc to show example properly) db.orderinfo.updateOne(
+{ cust_id: 123 },
+{ $set: { status: "A" } }
+);
+print("---- Customers with status 'A' OR price = 250	");
+db.orderinfo.?nd(
+{
+$or: [
+{ status: "A" },
+{ price: 250 }
+]
+},
+{ cust_id: 1, cust_name: 1, status: 1, price: 1, _id: 0 }
+).forEach(printjson);
+************************************************* 18.Emp(emp_id,ename, street, city) works(emp_id,c_id,ename, cname, sal) Company(c_id,cname, city)
+Manager(mgr_id, mgrname)
+i. Modify the database so that a particular company (eg. ABC) now in Pune
+ii. Give all managers of Mbank a 10% raise. If salary is >20,000, give only 3%
+Code 18 qns
+--  =========================================================
+--  Create Database and use it
+-- ========================================================= CREATE DATABASE IF NOT EXISTS companyDB;
+USE companyDB;
+--  =========================================================
+--  Drop tables if already exist
+
+--  =========================================================
+DROP TABLE IF EXISTS Works; DROP TABLE IF EXISTS Emp; DROP TABLE IF EXISTS Company; DROP TABLE IF EXISTS Manager;
+--  =========================================================
+--  Create tables
+-- ========================================================= CREATE TABLE Emp (
+emp_id INT PRIMARY KEY, ename VARCHAR(50),
+street VARCHAR(50), city VARCHAR(50)
+);
+CREATE TABLE Company ( c_id INT PRIMARY KEY, cname VARCHAR(50), city VARCHAR(50)
+);
+CREATE TABLE Works (
+emp_id INT, c_id INT,
+ename VARCHAR(50), cname VARCHAR(50), sal DECIMAL(10,2),
+FOREIGN KEY (emp_id) REFERENCES Emp(emp_id), FOREIGN KEY (c_id) REFERENCES Company(c_id)
+);
+CREATE TABLE Manager ( mgr_id INT PRIMARY KEY, mgrname VARCHAR(50)
+);
+--  =========================================================
+--  Insert Sample Data
+--  =========================================================
+INSERT INTO Emp VALUES
+(1, 'Amit', 'MG Road', 'Mumbai'),
+(2, 'Sneha', 'FC Road', 'Pune'),
+(3, 'Ravi', 'Karve Nagar', 'Pune'),
+(4, 'Kiran', 'Camp', 'Delhi');
+INSERT INTO Company VALUES (101, 'ABC', 'Mumbai'),
+(102, 'Mbank', 'Delhi'),
+(103, 'Bosch', 'Pune'),
+(104, 'SBC', 'Hyderabad');
+INSERT INTO Works VALUES (1, 101, 'Amit', 'ABC', 18000),
+(2, 102, 'Sneha', 'Mbank', 25000),
+(3, 103, 'Ravi', 'Bosch', 30000),
+(4, 104, 'Kiran', 'SBC', 60000);
+INSERT INTO Manager VALUES
+(1, 'Sneha'),
+
+(2, 'Kiran');
+--  =========================================================
+-- i. Modify the database so that a particular company (eg. ABC) now in Pune
+--  =========================================================
+UPDATE Company SET city = 'Pune' WHERE cname = 'ABC';
+-- Check result
+SELECT * FROM Company;
+--  =========================================================
+-- ii. Give all managers of Mbank a 10% raise.
+--	If salary > 20000, give only 3% raise.
+--  =========================================================
+UPDATE Works SET sal = CASE
+WHEN sal <= 20000 THEN sal * 1.10 WHEN sal > 20000 THEN sal * 1.03
+END
+WHERE cname = 'Mbank'
+AND ename IN (SELECT mgrname FROM Manager);
+-- Verify update
+SELECT * FROM Works WHERE cname = 'Mbank';
+--  =========================================================
+-- iii. Find out the names of all employees who work in 'Bosch' company in city Pune
+--  =========================================================
+SELECT e.ename, e.city, w.cname, c.city AS company_city FROM Emp e
+JOIN Works w ON e.emp_id = w.emp_id JOIN Company c ON w.c_id = c.c_id
+WHERE w.cname = 'Bosch' AND c.city = 'Pune';
+--  =========================================================
+-- iv. Delete all records in works for employees of SBC whose salary > 50000
+-- ========================================================= DELETE FROM Works
+WHERE cname = 'SBC' AND sal > 50000;
+-- Verify deletion SELECT * FROM Works;
+*************************************************
+19.Create database Employee.
+2. Create collection emp1 using createCollection method.
+3. Insert 4 to 5 documents in emp1 collection.(eno,ename,address,sal)
+4. display all documents.
+5. Display all employess having salary greater than 5000
+6. Display all employess having salary less than 15000
+7. Display all employess having salary greater than 10000 and less than 20000
+Code
+Open MongoDB Shell In Ubuntu terminal: mongosh
+
+---
+?? Step 2 - Create Database use Employee
+? Output:
+switched to db Employee
+---
+?? Step 3 - Create Collection emp1 using createCollection() db.createCollection("emp1")
+? Output:
+{ ok: 1 }
+---
+?? Step 4 - Insert 4-5 Documents db.emp1.insertMany([
+{ eno: 101, ename: "Nikhil", address: "Pune", sal: 12000 },
+{ eno: 102, ename: "Neha", address: "Nashik", sal: 8000 },
+{ eno: 103, ename: "Amit", address: "Mumbai", sal: 20000 },
+{ eno: 104, ename: "Ravi", address: "Delhi", sal: 4000 },
+{ eno: 105, ename: "Nitin", address: "Aurangabad", sal: 18000 }
+])
+---
+?? Step 5 - Display All Documents db.emp1.?nd().pretty()
+---
+?? Step 6 - Display Employees Having Salary > 5000 db.emp1.?nd({ sal: { $gt: 5000 } })
+---
+?? Step 7 - Display Employees Having Salary < 15000 db.emp1.?nd({ sal: { $lt: 15000 } })
+---
+?? Step 8 - Display Employees Having Salary > 10000 and < 20000 db.emp1.?nd({ sal: { $gt: 10000, $lt: 20000 } })
+---
+?? Step 9 - Update Salary of All Employees by 10%
+?? Multiply current salary by 1.10 db.emp1.updateMany({}, { $mul: { sal: 1.10 } })
+
+? Check the updated list:
+db.emp1.?nd().pretty()
+---
+?? Step 10 - Delete Employees Having Salary < 5000 db.emp1.deleteMany({ sal: { $lt: 5000 } })
+---
+?? Step 11 - Rename Collection emp1 ? employee1 db.emp1.renameCollection("employee1")
+? Verify:
+show collections
+---
+?? Step 12 - Display Employees Whose Name Starts With 'N' db.employee1.?nd({ ename: { $regex: /^N/, $options: 'i' } }) (^N ? starts with N, case-insensitive)
+---
+?? Step 13 - Sort Employee Names in Ascending Order db.employee1.?nd().sort({ ename: 1 })
+---
+?? Step 14 - Create New Database Employee1 use Employee1
+? Output:
+switched to db Employee1
+---
+?? Step 15 - Drop Employee1 Database db.dropDatabase()
+---
+?? Step 16 - Create Collection emp1 Using Insert (Implicit Creation) use Employee
+db.emp1.insertOne({ eno: 201, ename: "Rahul", address: "Nagpur", sal: 9000 })
+?? Note: When you insert, MongoDB automatically creates the collection if it doesn't exist.
+---
+?? Step 17 - Drop Collection emp1
+
+? Output:
+true
+************************************************* 20.Empl(e_no, e_name, post, pay_rate) Position(pos_no, post)
+Duty-alloc (pos_no, e_no, month,year, shift) Implement the following SQL queries
+Get duty allocation details for e_no 123 for the ?rst shift in the month of April 2003
+ii. Get the employees whose rate of pay is > or equal rate of pay of employees 'Sachin'.
+iii. Create a view for displaying minimum, maximum and avera
+Code
+Create and Use a Database
+CREATE DATABASE DutyDB; USE DutyDB;
+---
+? Step 3 - Create Tables CREATE TABLE Empl (
+e_no INT PRIMARY KEY,
+e_name VARCHAR(50), post VARCHAR(50),
+pay_rate DECIMAL(10,2)
+);
+CREATE TABLE Position ( pos_no INT PRIMARY KEY, post VARCHAR(50)
+);
+CREATE TABLE Duty_alloc ( pos_no INT,
+e_no INT,
+month VARCHAR(20),
+year INT,
+shift VARCHAR(20),
+FOREIGN KEY (pos_no) REFERENCES Position(pos_no), FOREIGN KEY (e_no) REFERENCES Empl(e_no)
+);
+---
+? Step 4 - Insert Sample Data INSERT INTO Empl VALUES
+(101, 'Sachin', 'Manager', 50000),
+(102, 'Ramesh', 'Clerk', 20000),
+(103, 'Suresh', 'Manager', 55000),
+(104, 'Anita', 'Clerk', 25000),
+(123, 'Vikas', 'Supervisor', 30000);
+INSERT INTO Position VALUES
+(1, 'Manager'),
+(2, 'Clerk'),
+(3, 'Supervisor');
+
+INSERT INTO Duty_alloc VALUES
+(1, 103, 'April', 2003, 'First'),
+(3, 123, 'April', 2003, 'First'),
+(2, 102, 'April', 2003, 'Second'),
+(1, 101, 'May', 2003, 'First'),
+(3, 104, 'April', 2003, 'Third');
+---
+? Step 5 - Required Queries
+---
+i. Get duty allocation details for e_no 123 for the ?rst shift in April 2003 SELECT *
+FROM Duty_alloc WHERE e_no = 123 AND shift = 'First' AND month = 'April' AND year = 2003;
+---
+ii. Get employees whose pay_rate = pay_rate of employee 'Sachin' SELECT e_name, post, pay_rate
+FROM Empl
+WHERE pay_rate >= (
+SELECT pay_rate FROM Empl WHERE e_name = 'Sachin'
+);
+---
+iii. Create a view for displaying MIN, MAX, and AVG salary for all posts CREATE VIEW Post_Salary_Stats AS
+SELECT post,
+MIN(pay_rate) AS Min_Salary, MAX(pay_rate) AS Max_Salary, AVG(pay_rate) AS Avg_Salary
+FROM Empl GROUP BY post;
+? View the result:
+SELECT * FROM Post_Salary_Stats;
+---
+iv. Get count of different employees on each shift having post 'Manager' SELECT d.shift,
+   COUNT(DISTINCT d.e_no) AS Emp_Count FROM Duty_alloc d
+JOIN Empl e ON d.e_no = e.e_no WHERE e.post = 'Manager' GROUP BY d.shift;
+************************************************* 21.21.Employee(employee_name,street,city) Works(employee_name,company_name,salary)
+
+Company(company_name,city)
+Manages(employee_name,manager_name)
+1. Find the names of employees who work for First Bank Coorporation.
+2. Find the names and cities of residence of all employees who work for First Bank Coorporation
+3. Find the names, street addresses, and cities of residence of all employees who work for First Bank Coorporation and earn more than $10000.
+4. Find all employees in the database who lives in the same cities
+Code
+Create Database and Use It
+CREATE DATABASE CompanyDB;
+USE CompanyDB;
+---
+?? Step 3 - Create Tables CREATE TABLE Employee (
+employee_name VARCHAR(50) PRIMARY KEY, street VARCHAR(100),
+city VARCHAR(50)
+);
+CREATE TABLE Company (
+company_name VARCHAR(100) PRIMARY KEY, city VARCHAR(50)
+);
+CREATE TABLE Works (
+employee_name VARCHAR(50), company_name VARCHAR(100), salary DECIMAL(10,2),
+FOREIGN KEY (employee_name) REFERENCES Employee(employee_name), FOREIGN KEY (company_name) REFERENCES Company(company_name)
+);
+CREATE TABLE Manages ( employee_name VARCHAR(50), manager_name VARCHAR(50),
+FOREIGN KEY (employee_name) REFERENCES Employee(employee_name)
+);
+---
+?? Step 4 - Insert Sample Data INSERT INTO Employee VALUES
+('Smith', 'MG Road', 'Pune'),
+('Jones', 'FC Road', 'Nashik'),
+('Brown', 'Camp', 'Pune'),
+('Taylor', 'Link Road', 'Mumbai'),
+('Johnson', 'Market Road', 'Delhi');
+INSERT INTO Company VALUES
+('First Bank Coorporation', 'Pune'), ('Small Bank Coorporation', 'Mumbai'), ('Axis Coorporation', 'Nashik');
+
+INSERT INTO Works VALUES
+('Smith', 'First Bank Coorporation', 12000), ('Jones', 'Small Bank Coorporation', 9500), ('Brown', 'First Bank Coorporation', 15000), ('Taylor', 'Axis Coorporation', 11000), ('Johnson', 'First Bank Coorporation', 9000);
+INSERT INTO Manages VALUES
+('Smith', 'Brown'),
+('Jones', 'Johnson'),
+('Brown', 'Smith'),
+('Taylor', 'Jones'),
+('Johnson', 'Taylor');
+---
+? QUERIES
+---
+ Find names of employees who work for "First Bank Coorporation" SELECT employee_name
+FROM Works
+WHERE company_name = 'First Bank Coorporation';
+---
+ Find names and cities of residence of all employees who work for "First Bank Coorporation" SELECT e.employee_name, e.city
+FROM Employee e
+JOIN Works w ON e.employee_name = w.employee_name WHERE w.company_name = 'First Bank Coorporation';
+---
+ Find names, streets, and cities of all employees who work for "First Bank Coorporation" and earn more than $10000
+SELECT e.employee_name, e.street, e.city FROM Employee e
+JOIN Works w ON e.employee_name = w.employee_name WHERE w.company_name = 'First Bank Coorporation' AND w.salary > 10000;
+---
+ Find all employees who live in the same cities as the companies they work for SELECT e.employee_name
+FROM Employee e
+JOIN Works w ON e.employee_name = w.employee_name JOIN Company c ON w.company_name = c.company_name WHERE e.city = c.city;
+---
+ Find employees who live in the same city and on the same street as their manager
+
+SELECT e.employee_name
+FROM Employee e
+JOIN Manages m ON e.employee_name = m.employee_name JOIN Employee mgr ON m.manager_name = mgr.employee_name WHERE e.city = mgr.city AND e.street = mgr.street;
+---
+ Find all employees who do NOT work for "First Bank Coorporation" SELECT employee_name
+FROM Works
+WHERE company_name <> 'First Bank Coorporation'; (You can also use != instead of <>.)
+---
+ Give all employees of "First Bank Coorporation" a 10% raise UPDATE Works
+SET salary = salary * 1.10
+WHERE company_name = 'First Bank Coorporation';
+? Verify:
+SELECT * FROM Works WHERE company_name = 'First Bank Coorporation';
+---
+ Delete all records in "Works" for employees of "Small Bank Coorporation" DELETE FROM Works
+WHERE company_name = 'Small Bank Coorporation';
+? Verify:
+SELECT * FROM Works;
+*************************************************
+22.Employee(employee_name,street,city) Works(employee_name,company_name,salary) Company(company_name,city) Manages(employee_name,manager_name)
+1) Find all employees in the database who earn more than each employee of Small Bank Coorporation
+2) Assume that the company is may be located in several cities. Find all companies located in every city in which Small Bank Coorp
+Code
+Create Database and Use It
+CREATE DATABASE CompanyDB;
+USE CompanyDB;
+---
+ Create Tables
+CREATE TABLE Employee (
+employee_name VARCHAR(50) PRIMARY KEY,
+
+street VARCHAR(100),
+city VARCHAR(50)
+);
+
+CREATE TABLE Company (
+company_name VARCHAR(100) PRIMARY KEY, city VARCHAR(50)
+);
+CREATE TABLE Works (
+employee_name VARCHAR(50), company_name VARCHAR(100), salary DECIMAL(10,2),
+FOREIGN KEY (employee_name) REFERENCES Employee(employee_name), FOREIGN KEY (company_name) REFERENCES Company(company_name)
+);
+CREATE TABLE Manages ( employee_name VARCHAR(50), manager_name VARCHAR(50),
+FOREIGN KEY (employee_name) REFERENCES Employee(employee_name)
+);
+---
+ Insert Sample Data
+You can modify this data, but here's a working example:
+INSERT INTO Employee VALUES
+('Smith', 'MG Road', 'Pune'),
+('Jones', 'FC Road', 'Nashik'),
+('Brown', 'Camp', 'Pune'),
+('Taylor', 'Link Road', 'Mumbai'),
+('Johnson', 'Market Road', 'Delhi');
+INSERT INTO Company VALUES
+('Small Bank Coorporation', 'Pune'), ('Small Bank Coorporation', 'Mumbai'), ('First Bank Coorporation', 'Delhi'), ('HDFC Ltd', 'Pune'),
+('Axis Coorporation', 'Nashik');
+INSERT INTO Works VALUES
+('Smith', 'Small Bank Coorporation', 40000), ('Jones', 'First Bank Coorporation', 35000), ('Brown', 'HDFC Ltd', 45000),
+('Taylor', 'Small Bank Coorporation', 38000), ('Johnson', 'Axis Coorporation', 42000);
+INSERT INTO Manages VALUES
+('Smith', 'Taylor'),
+('Jones', 'Brown'),
+('Brown', 'Johnson'),
+('Taylor', 'Smith'),
+('Johnson', 'Jones');
+---
+? Queries
+
+ Find all employees who earn more than each employee of Small Bank Coorporation
+SELECT e.employee_name FROM Works e
+WHERE e.salary > ALL ( SELECT w.salary FROM Works w
+WHERE w.company_name = 'Small Bank Coorporation'
+);
+---
+ Find all companies located in every city where Small Bank Coorporation is located SELECT DISTINCT c1.company_name
+FROM Company c1 WHERE NOT EXISTS (
+SELECT c2.city FROM Company c2
+WHERE c2.company_name = 'Small Bank Coorporation' AND c2.city NOT IN (
+SELECT c3.city FROM Company c3
+WHERE c3.company_name = c1.company_name
+)
+);
+---
+
+ Find all employees who earn more than the average salary of their company
+SELECT w.employee_name FROM Works w
+WHERE w.salary > ( SELECT AVG(w2.salary) FROM Works w2
+WHERE w2.company_name = w.company_name
+);
+---
+ Find the company that has the most employees SELECT company_name
+FROM Works
+GROUP BY company_name
+ORDER BY COUNT(employee_name) DESC LIMIT 1;
+---
+ Find the company that has the smallest payroll (total salary) SELECT company_name
+FROM Works
+GROUP BY company_name ORDER BY SUM(salary) ASC LIMIT 1;
+---
+
+ Find companies whose average salary is higher than the average salary of First Bank Coorporation
+SELECT company_name FROM Works
+GROUP BY company_name HAVING AVG(salary) > (
+SELECT AVG(salary) FROM Works
+WHERE company_name = 'First Bank Coorporation'
+);
+---
+ Modify database so that "Jones" now lives in "Newtown" UPDATE Employee
+SET city = 'Newtown'
+WHERE employee_name = 'Jones';
+---
+? Verify
+SELECT * FROM Employee;
+*************************************************
+23.23.Create a table emp with following ?elds and constraints
+Eno -(Constraint:- primary key and apply sequence starts with 101) ,Ename - (Constraint :- not null)
+Address --(Constraint :-default 'Nashik') ,Joindate, After table creation add ?eld - Post in the emp table.
+Insert some data in emp table.Create Index on Ename ?eld of employee
+Code
+Create Database and Use It
+CREATE DATABASE CompanyDB;
+USE CompanyDB;
+---
+ Create Table emp
+MySQL does not support sequences before v8.0.
+We'll use AUTO_INCREMENT to auto-generate employee numbers, starting from 101.
+CREATE TABLE emp (
+Eno INT PRIMARY KEY AUTO_INCREMENT, Ename VARCHAR(50) NOT NULL,
+Address VARCHAR(100) DEFAULT 'Nashik', Joindate DATE,
+Salary DECIMAL(10,2)
+) AUTO_INCREMENT = 101;
+? Constraints applied:
+Eno ? Primary Key + Auto-increment starting from 101 Ename ? NOT NULL
+Address ? DEFAULT 'Nashik'
+
+---
+ Add New Field "Post"
+ALTER TABLE emp ADD Post VARCHAR(50);
+---
+ Insert Sample Data
+INSERT INTO emp (Ename, Address, Joindate, Salary, Post) VALUES
+('Aryan', 'Nashik', '2023-05-10', 35000, 'Developer'),
+('Riya', 'Pune', '2024-01-12', 45000, 'Tester'),
+('Sam', DEFAULT, '2022-12-01', 50000, 'Manager'),
+('Tina', 'Mumbai', '2025-03-05', 40000, 'HR');
+---
+Check the Table SELECT * FROM emp;
+? Output example:
+Eno Ename Address Joindate Salary Post
+101 Aryan Nashik 2023-05-10 35000 Developer
+102 Riya Pune 2024-01-12 45000 Tester
+103 Sam Nashik 2022-12-01 50000 Manager
+104 Tina Mumbai 2025-03-05 40000 HR
+
+---
+ Create Index on Ename
+CREATE INDEX idx_ename ON emp(Ename);
+? Improves performance when searching by employee name.
+---
+ Create a View Showing Ename and Salary CREATE VIEW Emp_Salary_View AS
+SELECT Ename, Salary FROM emp;
+---
+Display Data from the View SELECT * FROM Emp_Salary_View;
+? Output:
+Ename Salary Aryan 35000
+Riya 45000
+Sam 50000
+
+Tina 40000
+
+---
+ Verify Indexes (optional) SHOW INDEX FROM emp;
